@@ -41,12 +41,4 @@ Dashboard interativo para visualização de dados demográficos e de renda do mu
 
 ## 📝 Licença
 
-Dados públicos do IBGE. Dashboard desenvolvido por CSF Clean Air.
-
-## 🌐 Deploy
-
-Para hospedar no GitHub Pages:
-1. Faça upload dos arquivos para o repositório
-2. Vá em Settings > Pages
-3. Selecione a branch principal
-4. O site estará disponível em: `https://[seu-usuario].github.io/[nome-do-repo]`
+Dados públicos do IBGE. Dashboard desenvolvido por Conservação Estratégica (CSF)
