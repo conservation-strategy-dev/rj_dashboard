@@ -194,7 +194,7 @@
             border-radius: 12px;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
             z-index: 1000;
-            max-width: 350px;
+            max-width: 280px;
             backdrop-filter: blur(10px);
         }
         
@@ -256,6 +256,7 @@
             bottom: 20px;
             background: rgba(255, 255, 255, 0.95);
             padding: 25px;
+            padding-top: 50px;
             border-radius: 12px;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
             z-index: 1000;
@@ -263,6 +264,31 @@
             backdrop-filter: blur(10px);
             display: none;
             overflow-y: auto;
+        }
+        
+        .close-panel-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: rgba(231, 76, 60, 0.1);
+            color: #e74c3c;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+        
+        .close-panel-btn:hover {
+            background: #e74c3c;
+            color: white;
+            transform: scale(1.1);
         }
         
         .chart-panel.active {
@@ -496,6 +522,9 @@
     </div>
     
     <div class="chart-panel" id="chartPanel">
+        <button class="close-panel-btn" id="closePanelBtn" title="Fechar painel">
+            <i class="fas fa-times"></i>
+        </button>
         <h2 id="chartTitle">Área de Planejamento</h2>
         
         <!-- Seção: Informações Gerais -->
@@ -545,6 +574,11 @@
         let geojsonLayer = null;
         let geojsonData = null;
         let apBoundariesLayer = null;
+        
+        // ===== Fechar Painel =====
+        document.getElementById('closePanelBtn').addEventListener('click', function() {
+            document.getElementById('chartPanel').classList.remove('active');
+        });
         
         // ===== Inicializar o Mapa =====
         const map = L.map('map', {
