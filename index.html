@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RJ Dashboard (CSF)</title>
+    <link rel="icon" type="image/png" href="CSF_logo_no_background.png">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f8f9fa;
+            overflow: hidden;
+        }
+        
+        #map {
+            width: 100vw;
+            height: calc(100vh - 80px);
+            margin-top: 80px;
+        }
+        
+        /* Remover outline preto ao clicar em features */
+        .leaflet-interactive:focus {
+            outline: none;
+        }
+        
+        .leaflet-interactive {
+            outline: none;
+        }
+        
+        /* Header */
+        .main-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 80px;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            padding: 0 30px;
+            gap: 40px;
+            flex-wrap: nowrap;
+            overflow: hidden;
+        }
+        
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .csf-logo {
+            height: 50px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            margin-right: 20px;
+            margin-top: -8px;
+        }
+        
+        .csf-logo:hover {
+            transform: scale(1.05);
+        }
+        
+        .header-title {
+            font-size: 28px;
+            font-weight: 700;
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #4a90e2 0%, #5b7ec8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 0.5px;
+            transition: font-size 0.3s ease;
+            white-space: nowrap;
+        }
+        
+        @media (max-width: 1200px) {
+            .header-title {
+                font-size: 24px;
+            }
+        }
+        
+        @media (max-width: 992px) {
+            .header-title {
+                font-size: 20px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .header-title {
+                font-size: 16px;
+            }
+            .main-header {
+                padding: 0 15px;
+                gap: 20px;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .header-title {
+                font-size: 14px;
+            }
+            .csf-logo {
+                height: 40px;
+            }
+        }
+        
+        .header-controls {
+            display: flex;
+            gap: 30px;
+            margin-left: auto;
+        }
+        
+        .control-column {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .control-label {
+            font-size: 11px;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            font-weight: 600;
+        }
+        
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        /* Removido - agora está no header */
+        
+        .view-btn {
+            padding: 10px 20px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            color: #555;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        
+        .view-btn:hover {
+            border-color: #4a90e2;
+            color: #4a90e2;
+            box-shadow: 0 2px 8px rgba(74, 144, 226, 0.2);
+        }
+        
+        .view-btn.active {
+            background: linear-gradient(135deg, #4a90e2 0%, #5b7ec8 100%);
+            color: white;
+            border-color: transparent;
+        }
+        
+        .view-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        
+        .info-panel {
+            position: absolute;
+            top: 100px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            max-width: 350px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .info-panel h1 {
+            font-size: 22px;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        
+        .info-panel .subtitle {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+        
+        .legend {
+            position: absolute;
+            bottom: 30px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+        
+        .legend h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .legend-color {
+            width: 30px;
+            height: 20px;
+            margin-right: 10px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        
+        .legend-label {
+            font-size: 13px;
+            color: #555;
+        }
+        
+        .chart-panel {
+            position: absolute;
+            top: 100px;
+            right: 20px;
+            bottom: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            width: 500px;
+            backdrop-filter: blur(10px);
+            display: none;
+            overflow-y: auto;
+        }
+        
+        .chart-panel.active {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        .chart-section {
+            margin-bottom: 35px;
+            padding-bottom: 30px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .chart-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        
+        .chart-section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .chart-panel h2 {
+            font-size: 24px;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            font-weight: 700;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #4a90e2 0%, #5b7ec8 100%);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            color: white;
+        }
+        
+        .stat-card.male {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+        }
+        
+        .stat-card.female {
+            background: linear-gradient(135deg, #5b9bd5 0%, #7ab8e8 100%);
+        }
+        
+        .stat-card .icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        
+        .stat-card .label {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+        
+        .stat-card .value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+        
+        .source {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            font-size: 11px;
+            color: #999;
+            text-align: center;
+        }
+        
+        .source a {
+            color: #4a90e2;
+            text-decoration: none;
+        }
+        
+        .source a:hover {
+            text-decoration: underline;
+        }
+        
+        .leaflet-tooltip {
+            background: rgba(255, 255, 255, 0.95);
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+            padding: 12px;
+            font-size: 14px;
+            color: #2c3e50;
+        }
+        
+        .tooltip-title {
+            font-weight: 600;
+            font-size: 15px;
+            margin-bottom: 8px;
+            color: #4a90e2;
+        }
+        
+        .tooltip-stat {
+            display: flex;
+            justify-content: space-between;
+            margin: 4px 0;
+            font-size: 13px;
+        }
+        
+        .tooltip-stat .label {
+            color: #7f8c8d;
+        }
+        
+        .tooltip-stat .value {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header Principal -->
+    <header class="main-header">
+        <div class="header-brand">
+            <img src="CSF_logo.png" 
+                 alt="Conservation Strategy Fund" 
+                 class="csf-logo"
+                 onclick="window.open('https://www.conservation-strategy.org/', '_blank')">
+            <h1 class="header-title">Rio de Janeiro Dashboard</h1>
+        </div>
+        
+        <div class="header-controls">
+            <div class="control-column">
+                <div class="control-label">Visualização</div>
+                <div class="control-buttons">
+                    <button class="view-btn active" onclick="switchDataView('populacao')" id="populacaoBtn">
+                        <i class="fas fa-users"></i> População
+                    </button>
+                    <button class="view-btn" onclick="switchDataView('renda')" id="rendaBtn">
+                        <i class="fas fa-dollar-sign"></i> Renda
+                    </button>
+                </div>
+            </div>
+            
+            <div class="control-column">
+                <div class="control-label">Escala</div>
+                <div class="control-buttons">
+                    <button class="view-btn active" onclick="switchScale('ap')">
+                        <i class="fas fa-map-marked-alt"></i> APs
+                    </button>
+                    <button class="view-btn" onclick="switchScale('bairro')">
+                        <i class="fas fa-map"></i> Bairros
+                    </button>
+                </div>
+            </div>
+            
+            <div class="control-column">
+                <div class="control-label">Dados</div>
+                <div class="control-buttons">
+                    <button class="view-btn active" id="demograficoBtn">
+                        <i class="fas fa-chart-bar"></i> Dados Demográficos
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div id="map"></div>
+    
+    <div class="info-panel">
+        <h1 id="panelTitle">População</h1>
+        <div class="subtitle" id="panelSubtitle">Áreas de Planejamento - 2022</div>
+        <div style="font-size: 13px; color: #555; line-height: 1.6;">
+            <strong>Total:</strong> 6.171.823 habitantes<br>
+            <strong>Áreas:</strong> 5 APs<br>
+            <strong>Bairros:</strong> 166
+        </div>
+        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee; font-size: 12px; color: #999;">
+            <span id="helpText">💡 Clique sobre as áreas para ver os dados demográficos</span>
+        </div>
+        <div class="source">
+            Fonte: IBGE (2022), baixado em <a href="https://www.data.rio" target="_blank">DataRio</a>
+        </div>
+    </div>
+    
+    <div class="legend" id="legend">
+        <h3>População Total</h3>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #fee5d9;"></div>
+            <div class="legend-label">< 500 mil</div>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #fcab8a;"></div>
+            <div class="legend-label">500 mil - 1 milhão</div>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #fb6a4a;"></div>
+            <div class="legend-label">1 - 1.5 milhões</div>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #cb181d;"></div>
+            <div class="legend-label">> 1.5 milhões</div>
+        </div>
+        <div class="source" style="margin-top: 15px; padding-top: 15px;">
+            Fonte: IBGE (2022), baixado em <a href="https://www.data.rio" target="_blank">DataRio</a>
+        </div>
+    </div>
+    
+    <div class="chart-panel" id="chartPanel">
+        <h2 id="chartTitle">Área de Planejamento</h2>
+        
+        <!-- Seção: Informações Gerais -->
+        <div class="chart-section" id="sexSection">
+            <h3 class="chart-section-title">Informações Gerais</h3>
+            <div class="chart-container">
+                <canvas id="sexChart"></canvas>
+            </div>
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card male">
+                    <div class="icon"><i class="fas fa-mars"></i></div>
+                    <div class="label">Masculino</div>
+                    <div class="value" id="maleCount">0</div>
+                </div>
+                <div class="stat-card female">
+                    <div class="icon"><i class="fas fa-venus"></i></div>
+                    <div class="label">Feminino</div>
+                    <div class="value" id="femaleCount">0</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Seção: Pirâmide Etária -->
+        <div class="chart-section" id="pyramidSection">
+            <h3 class="chart-section-title">Pirâmide Etária</h3>
+            <div class="chart-container">
+                <canvas id="pyramidChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="source">
+            Fonte: IBGE (2022), baixado em <a href="https://www.data.rio" target="_blank">DataRio</a>
+        </div>
+    </div>
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // ===== Estado Global =====
+        let currentView = 'sexo';
+        let currentScale = 'ap';  // 'ap' ou 'bairro'
+        let currentDataView = 'populacao';  // 'populacao' ou 'renda'
+        let currentChart = null;
+        let sexChart = null;
+        let pyramidChart = null;
+        let geojsonLayer = null;
+        let geojsonData = null;
+        let apBoundariesLayer = null;
+        
+        // ===== Inicializar o Mapa =====
+        const map = L.map('map', {
+            center: [-22.9068, -43.1729],
+            zoom: 11,
+            zoomControl: true
+        });
+        
+        // Adicionar camada base (mapa mais branco/claro)
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: 'abcd',
+            maxZoom: 20
+        }).addTo(map);
+        
+        // ===== Funções de Cor =====
+        function getColorByPopulation(population) {
+            if (currentScale === 'ap') {
+                return population > 1500000 ? '#cb181d' :
+                       population > 1000000 ? '#fb6a4a' :
+                       population > 500000  ? '#fcab8a' :
+                                              '#fee5d9';
+            } else {
+                // Cores para bairros (população menor)
+                return population > 100000 ? '#cb181d' :
+                       population > 50000  ? '#fb6a4a' :
+                       population > 20000  ? '#fcab8a' :
+                       population > 5000   ? '#fee5d9' :
+                                             '#fff5f0';
+            }
+        }
+        
+        function getColorByRenda(renda) {
+            if (!renda) return '#f0f0f0';  // Cinza claro para sem dados
+            
+            if (currentScale === 'ap') {
+                // Gradiente de amarelo para APs (em R$) - refletindo desigualdade do RJ
+                return renda > 7000 ? '#996600' :     // Amarelo escuro (Zona Sul rica)
+                       renda > 4500 ? '#cc9900' :     // Amarelo médio-escuro
+                       renda > 3000 ? '#ffcc00' :     // Amarelo médio
+                       renda > 2500 ? '#ffeb3b' :     // Amarelo claro-médio
+                                      '#fff9c4';      // Amarelo muito claro (periferias)
+            } else {
+                // Gradiente de amarelo para bairros (em R$) - extrema desigualdade
+                return renda > 10000 ? '#996600' :    // Amarelo escuro (Leblon, Ipanema, etc)
+                       renda > 6000  ? '#cc9900' :    // Amarelo médio-escuro (classe média alta)
+                       renda > 3500  ? '#ffcc00' :    // Amarelo médio (classe média)
+                       renda > 2000  ? '#ffeb3b' :    // Amarelo claro-médio
+                       renda > 1500  ? '#fff9c4' :    // Amarelo muito claro
+                                       '#fffde7';      // Amarelo quase branco (favelas e periferias)
+            }
+        }
+        
+        // ===== Atualizar Legenda =====
+        function updateLegend() {
+            const legend = document.getElementById('legend');
+            
+            if (currentDataView === 'populacao') {
+                if (currentScale === 'ap') {
+                    legend.innerHTML = `
+                        <h3>População Total</h3>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #fee5d9;"></div>
+                            <div class="legend-label">< 500 mil</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #fcab8a;"></div>
+                            <div class="legend-label">500 mil - 1 milhão</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #fb6a4a;"></div>
+                            <div class="legend-label">1 - 1.5 milhões</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #cb181d;"></div>
+                            <div class="legend-label">> 1.5 milhões</div>
+                        </div>
+                        <div class="source" style="margin-top: 15px; padding-top: 15px;">
+                            Fonte: IBGE (2022), baixado em <a href="https://www.data.rio" target="_blank">DataRio</a>
+                        </div>
+                    `;
+                } else {
+                    legend.innerHTML = `
+                        <h3>População Total</h3>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #fff5f0;"></div>
+                            <div class="legend-label">< 5 mil</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #fee5d9;"></div>
+                            <div class="legend-label">5 - 20 mil</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #fcab8a;"></div>
+                            <div class="legend-label">20 - 50 mil</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #fb6a4a;"></div>
+                            <div class="legend-label">50 - 100 mil</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #cb181d;"></div>
+                            <div class="legend-label">> 100 mil</div>
+                        </div>
+                        <div class="source" style="margin-top: 15px; padding-top: 15px;">
+                            Fonte: IBGE (2022), baixado em <a href="https://www.data.rio" target="_blank">DataRio</a>
+                        </div>
+                    `;
+                }
+            } else {
+                // currentDataView === 'renda'
+                if (currentScale === 'ap') {
+                    legend.innerHTML = `
+                        <h3>Renda</h3>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #fff9c4;"></div>
+                            <div class="legend-label">< R$ 2.500</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #ffeb3b;"></div>
+                            <div class="legend-label">R$ 2.500 - 3.000</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #ffcc00;"></div>
+                            <div class="legend-label">R$ 3.000 - 4.500</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #cc9900;"></div>
+                            <div class="legend-label">R$ 4.500 - 7.000</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #996600;"></div>
+                            <div class="legend-label">> R$ 7.000</div>
+                        </div>
+                        <div class="source" style="margin-top: 15px; padding-top: 15px;">
+                            Fonte: IBGE (2022), baixado em <a href="https://www.data.rio" target="_blank">DataRio</a>
+                        </div>
+                    `;
+                } else {
+                    legend.innerHTML = `
+                        <h3>Renda</h3>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #fffde7;"></div>
+                            <div class="legend-label">< R$ 1.500</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #fff9c4;"></div>
+                            <div class="legend-label">R$ 1.500 - 2.000</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #ffeb3b;"></div>
+                            <div class="legend-label">R$ 2.000 - 3.500</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #ffcc00;"></div>
+                            <div class="legend-label">R$ 3.500 - 6.000</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #cc9900;"></div>
+                            <div class="legend-label">R$ 6.000 - 10.000</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #996600;"></div>
+                            <div class="legend-label">> R$ 10.000</div>
+                        </div>
+                        <div class="source" style="margin-top: 15px; padding-top: 15px;">
+                            Fonte: IBGE (2022), baixado em <a href="https://www.data.rio" target="_blank">DataRio</a>
+                        </div>
+                    `;
+                }
+            }
+        }
+        
+        // ===== Funções de Estilo =====
+        function style(feature) {
+            let fillColor;
+            
+            if (currentDataView === 'populacao') {
+                const pop = currentScale === 'ap' ? feature.properties.total : feature.properties.populacao;
+                fillColor = getColorByPopulation(pop);
+            } else {
+                // currentDataView === 'renda'
+                const renda = feature.properties.renda_mediana;
+                fillColor = getColorByRenda(renda);
+            }
+            
+            return {
+                fillColor: fillColor,
+                weight: 2,
+                opacity: 1,
+                color: 'white',
+                dashArray: '',
+                fillOpacity: 0.7
+            };
+        }
+        
+        // ===== Função para Formatar Números =====
+        function formatNumber(num) {
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        }
+        
+        // ===== Alternar Escala Geográfica =====
+        function switchScale(scale) {
+            currentScale = scale;
+            
+            // Atualizar botões de escala
+            document.querySelectorAll('.control-column .view-btn').forEach(btn => {
+                if (btn.textContent.includes('APs') || btn.textContent.includes('Bairros')) {
+                    btn.classList.remove('active');
+                }
+            });
+            event.target.closest('.view-btn').classList.add('active');
+            
+            // Atualizar subtítulo
+            const subtitle = document.getElementById('panelSubtitle');
+            subtitle.textContent = scale === 'ap' ? 'Áreas de Planejamento - 2022' : 'Bairros - 2022';
+            
+            // Dados demográficos só estão disponíveis para APs
+            const demograficoBtn = document.getElementById('demograficoBtn');
+            if (scale === 'bairro') {
+                demograficoBtn.disabled = true;
+                demograficoBtn.style.opacity = '0.5';
+                demograficoBtn.style.cursor = 'not-allowed';
+                demograficoBtn.title = 'Dados demográficos detalhados disponíveis apenas para APs';
+            } else {
+                demograficoBtn.disabled = false;
+                demograficoBtn.style.opacity = '1';
+                demograficoBtn.style.cursor = 'pointer';
+                demograficoBtn.title = '';
+            }
+            
+            // Esconder painel de gráfico
+            hideChart();
+            
+            // Atualizar legenda
+            updateLegend();
+            
+            // Recarregar dados
+            loadGeoJSON();
+        }
+        
+        // ===== Alternar Visualização de Dados =====
+        function switchDataView(dataView) {
+            currentDataView = dataView;
+            
+            // Atualizar botões
+            document.getElementById('populacaoBtn').classList.remove('active');
+            document.getElementById('rendaBtn').classList.remove('active');
+            
+            if (dataView === 'populacao') {
+                document.getElementById('populacaoBtn').classList.add('active');
+                document.getElementById('panelTitle').textContent = 'População';
+            } else {
+                document.getElementById('rendaBtn').classList.add('active');
+                document.getElementById('panelTitle').textContent = 'Renda';
+            }
+            
+            // Atualizar legenda
+            updateLegend();
+            
+            // Recarregar dados
+            loadGeoJSON();
+        }
+        
+        // ===== Alternar Visualizações =====
+        // Função switchView não é mais usada - visualização unificada
+        // function switchView(view) { ... }
+        
+        // ===== Função para Mostrar Gráfico de Sexo =====
+        function showGenderChart(properties) {
+            const maleCount = document.getElementById('maleCount');
+            const femaleCount = document.getElementById('femaleCount');
+            
+            maleCount.textContent = formatNumber(properties.masculino);
+            femaleCount.textContent = formatNumber(properties.feminino);
+            
+            // Destruir o gráfico anterior se existir
+            if (sexChart) {
+                sexChart.destroy();
+            }
+            
+            // Criar novo gráfico de sexo
+            const ctx = document.getElementById('sexChart').getContext('2d');
+            sexChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Masculino', 'Feminino'],
+                    datasets: [{
+                        data: [properties.masculino, properties.feminino],
+                        backgroundColor: [
+                            'rgba(44, 62, 80, 0.85)',
+                            'rgba(91, 155, 213, 0.85)'
+                        ],
+                        borderColor: [
+                            'rgba(44, 62, 80, 1)',
+                            'rgba(91, 155, 213, 1)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                font: {
+                                    size: 13
+                                },
+                                generateLabels: function(chart) {
+                                    return chart.data.labels.map((label, i) => ({
+                                        text: label,
+                                        fillStyle: chart.data.datasets[0].backgroundColor[i],
+                                        strokeStyle: chart.data.datasets[0].borderColor[i],
+                                        lineWidth: 2,
+                                        hidden: false,
+                                        index: i
+                                    }));
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = formatNumber(context.parsed);
+                                    const total = properties.total;
+                                    const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // ===== Função para Mostrar Pirâmide Etária =====
+        function showAgePyramid(properties) {
+            if (!properties.faixa_etaria) {
+                return;
+            }
+            
+            // Destruir o gráfico anterior se existir
+            if (pyramidChart) {
+                pyramidChart.destroy();
+            }
+            
+            const fe = properties.faixa_etaria;
+            
+            // Preparar dados no formato tornado (masculino negativo, feminino positivo)
+            // Inverter ordem para que idades menores fiquem na base (embaixo)
+            const labels = ['70+', '60-69', '50-59', '40-49', '30-39', '25-29', '20-24', '15-19', '10-14', '5-9', '0-4'];
+            const maleData = [
+                -fe.masc_70_mais, -fe.masc_60_69, -fe.masc_50_59, -fe.masc_40_49,
+                -fe.masc_30_39, -fe.masc_25_29, -fe.masc_20_24, -fe.masc_15_19,
+                -fe.masc_10_14, -fe.masc_5_9, -fe.masc_0_4
+            ];
+            const femaleData = [
+                fe.fem_70_mais, fe.fem_60_69, fe.fem_50_59, fe.fem_40_49,
+                fe.fem_30_39, fe.fem_25_29, fe.fem_20_24, fe.fem_15_19,
+                fe.fem_10_14, fe.fem_5_9, fe.fem_0_4
+            ];
+            
+            // Criar gráfico tornado com barras sobrepostas
+            const ctx = document.getElementById('pyramidChart').getContext('2d');
+            pyramidChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Masculino',
+                            data: maleData,
+                            backgroundColor: 'rgba(44, 62, 80, 0.85)',
+                            borderColor: 'rgba(44, 62, 80, 1)',
+                            borderWidth: 1,
+                            borderSkipped: false
+                        },
+                        {
+                            label: 'Feminino',
+                            data: femaleData,
+                            backgroundColor: 'rgba(91, 155, 213, 0.85)',
+                            borderColor: 'rgba(91, 155, 213, 1)',
+                            borderWidth: 1,
+                            borderSkipped: false
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return formatNumber(Math.abs(value));
+                                }
+                            },
+                            grid: {
+                                drawOnChartArea: true,
+                                color: function(context) {
+                                    if (context.tick.value === 0) {
+                                        return 'rgba(0, 0, 0, 0.4)';
+                                    }
+                                    return 'rgba(0, 0, 0, 0.1)';
+                                },
+                                lineWidth: function(context) {
+                                    if (context.tick.value === 0) {
+                                        return 2;
+                                    }
+                                    return 1;
+                                }
+                            }
+                        },
+                        y: {
+                            stacked: true,
+                            position: 'left',
+                            ticks: {
+                                font: {
+                                    size: 11
+                                }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 10,
+                                font: {
+                                    size: 12
+                                },
+                                generateLabels: function(chart) {
+                                    return chart.data.datasets.map((dataset, i) => ({
+                                        text: dataset.label,
+                                        fillStyle: dataset.backgroundColor,
+                                        strokeStyle: dataset.borderColor,
+                                        lineWidth: dataset.borderWidth,
+                                        hidden: false,
+                                        index: i
+                                    }));
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.dataset.label || '';
+                                    const value = formatNumber(Math.abs(context.parsed.x));
+                                    return `${label}: ${value}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // ===== Função para Esconder Gráfico =====
+        function hideChart() {
+            const panel = document.getElementById('chartPanel');
+            panel.classList.remove('active');
+        }
+        
+        // ===== Função para Destacar Feature =====
+        function highlightFeature(e) {
+            const layer = e.target;
+            
+            layer.setStyle({
+                weight: 4,
+                color: '#4a90e2',
+                dashArray: '',
+                fillOpacity: 0.85
+            });
+            
+            layer.bringToFront();
+        }
+        
+        // ===== Função para Resetar Highlight =====
+        function resetHighlight(e) {
+            geojsonLayer.resetStyle(e.target);
+        }
+        
+        // ===== Função para Mostrar Dados Demográficos Completos =====
+        function showDemographicData(properties) {
+            const panel = document.getElementById('chartPanel');
+            const title = document.getElementById('chartTitle');
+            const sexSection = document.getElementById('sexSection');
+            const pyramidSection = document.getElementById('pyramidSection');
+            
+            title.textContent = properties.nome;
+            panel.classList.add('active');
+            
+            // Sempre reconstruir as seções para garantir que os dados de renda apareçam
+            const rendaInfo = properties.renda_mediana 
+                ? `<div class="stat-card" style="grid-column: span 2; background: linear-gradient(135deg, #ffcc00 0%, #cc9900 100%); color: white;">
+                        <div class="icon"><i class="fas fa-dollar-sign"></i></div>
+                        <div class="label">Renda mediana</div>
+                        <div class="value">R$ ${formatNumber(Math.round(properties.renda_mediana))}</div>
+                   </div>`
+                : '';
+            
+            sexSection.innerHTML = `
+                <h3 class="chart-section-title">Informações Gerais</h3>
+                <div class="chart-container">
+                    <canvas id="sexChart"></canvas>
+                </div>
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-card male">
+                        <div class="icon"><i class="fas fa-mars"></i></div>
+                        <div class="label">Masculino</div>
+                        <div class="value" id="maleCount">0</div>
+                    </div>
+                    <div class="stat-card female">
+                        <div class="icon"><i class="fas fa-venus"></i></div>
+                        <div class="label">Feminino</div>
+                        <div class="value" id="femaleCount">0</div>
+                    </div>
+                    ${rendaInfo}
+                </div>
+            `;
+            
+            pyramidSection.innerHTML = `
+                <h3 class="chart-section-title">Pirâmide Etária</h3>
+                <div class="chart-container">
+                    <canvas id="pyramidChart"></canvas>
+                </div>
+            `;
+            
+            // Mostrar ambas as seções
+            pyramidSection.style.display = 'block';
+            
+            // Mostrar dados de sexo e pirâmide etária
+            showGenderChart(properties);
+            showAgePyramid(properties);
+        }
+        
+        // ===== Função para Click na Feature =====
+        function clickFeature(e) {
+            const properties = e.target.feature.properties;
+            showDemographicData(properties);
+        }
+        
+        // ===== Função para Mostrar Info de Bairro =====
+        function showBairroInfo(e) {
+            const props = e.target.feature.properties;
+            
+            console.log('showBairroInfo chamada para:', props.nome);
+            console.log('Tem faixa_etaria?', !!props.faixa_etaria);
+            console.log('Props:', props);
+            
+            // Verificar se há dados demográficos detalhados
+            if (props.faixa_etaria && props.masculino && props.feminino) {
+                // Se tem dados de faixa etária, mostrar a mesma visualização das APs
+                console.log('Chamando showDemographicData');
+                showDemographicData(props);
+                return;
+            }
+            
+            // Se não tem dados demográficos, mostrar info básica
+            console.log('Mostrando info básica');
+            const panel = document.getElementById('chartPanel');
+            const title = document.getElementById('chartTitle');
+            const sexSection = document.getElementById('sexSection');
+            const pyramidSection = document.getElementById('pyramidSection');
+            
+            title.textContent = props.nome;
+            panel.classList.add('active');
+            
+            // Destruir gráficos anteriores
+            if (sexChart) {
+                sexChart.destroy();
+                sexChart = null;
+            }
+            if (pyramidChart) {
+                pyramidChart.destroy();
+                pyramidChart = null;
+            }
+            // Mostrar informações básicas
+            const rendaBox = props.renda_mediana 
+                ? `<div style="background: linear-gradient(135deg, #ffcc00 0%, #cc9900 100%); padding: 25px; border-radius: 12px; color: white;">
+                        <div style="font-size: 12px; margin-bottom: 8px; opacity: 0.9;">Renda mediana</div>
+                        <div style="font-size: 28px; font-weight: 700;">
+                            R$ ${formatNumber(Math.round(props.renda_mediana))}
+                        </div>
+                   </div>`
+                : '';
+            
+            const gridCols = props.renda_mediana ? '1fr 1fr 1fr' : '1fr 1fr';
+            
+            sexSection.innerHTML = `
+                    <h3 class="chart-section-title">Informações do Bairro</h3>
+                    <div style="padding: 30px 20px; text-align: center;">
+                        <div style="margin-bottom: 40px;">
+                            <div style="font-size: 56px; font-weight: 700; color: #2c3e50; margin-bottom: 10px;">
+                                ${formatNumber(props.populacao)}
+                            </div>
+                            <div style="font-size: 16px; color: #7f8c8d; font-weight: 500;">habitantes em 2022</div>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: ${gridCols}; gap: 20px; margin-bottom: 30px;">
+                            <div style="background: linear-gradient(135deg, #4a90e2 0%, #5b7ec8 100%); padding: 25px; border-radius: 12px; color: white;">
+                                <div style="font-size: 12px; margin-bottom: 8px; opacity: 0.9;">Domicílios</div>
+                                <div style="font-size: 28px; font-weight: 700;">
+                                    ${formatNumber(props.domicilios)}
+                                </div>
+                            </div>
+                            <div style="background: linear-gradient(135deg, #5b7ec8 0%, #4a90e2 100%); padding: 25px; border-radius: 12px; color: white;">
+                                <div style="font-size: 12px; margin-bottom: 8px; opacity: 0.9;">AP</div>
+                                <div style="font-size: 28px; font-weight: 700;">
+                                    ${props.area_planejamento}
+                                </div>
+                            </div>
+                            ${rendaBox}
+                        </div>
+                        
+                        <div style="background: #f8f9fa; padding: 20px; border-radius: 12px;">
+                            <div style="font-size: 13px; color: #7f8c8d; margin-bottom: 5px;">Região Administrativa</div>
+                            <div style="font-size: 18px; font-weight: 600; color: #2c3e50;">
+                                ${props.regiao_administrativa}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+            // Esconder seção de pirâmide (não temos dados para este bairro)
+            pyramidSection.style.display = 'none';
+        }
+        
+        // ===== Função para Cada Feature =====
+        function onEachFeature(feature, layer) {
+            // Criar tooltip baseado na escala
+            const props = feature.properties;
+            let tooltipContent = '';
+            
+            if (currentScale === 'ap') {
+                const rendaInfoAP = (currentDataView === 'renda' && props.renda_mediana)
+                    ? `<div class="tooltip-stat">
+                        <span class="label">Renda Mediana:</span>
+                        <span class="value">R$ ${formatNumber(Math.round(props.renda_mediana))}</span>
+                    </div>`
+                    : '';
+                
+                tooltipContent = `
+                    <div class="tooltip-title">${props.nome}</div>
+                    <div class="tooltip-stat">
+                        <span class="label">Bairros:</span>
+                        <span class="value">${props.bairros}</span>
+                    </div>
+                    <div class="tooltip-stat">
+                        <span class="label">População Total:</span>
+                        <span class="value">${formatNumber(props.total)}</span>
+                    </div>
+                    <div class="tooltip-stat">
+                        <span class="label">% do Município:</span>
+                        <span class="value">${props.percentual}%</span>
+                    </div>
+                    ${rendaInfoAP}
+                `;
+            } else {
+                // Bairros
+                const rendaInfo = (currentDataView === 'renda' && props.renda_mediana)
+                    ? `<div class="tooltip-stat">
+                        <span class="label">Renda Mediana:</span>
+                        <span class="value">R$ ${formatNumber(Math.round(props.renda_mediana))}</span>
+                    </div>`
+                    : '';
+                
+                tooltipContent = `
+                    <div class="tooltip-title">${props.nome}</div>
+                    <div class="tooltip-stat">
+                        <span class="label">AP:</span>
+                        <span class="value">${props.area_planejamento}</span>
+                    </div>
+                    <div class="tooltip-stat">
+                        <span class="label">População:</span>
+                        <span class="value">${formatNumber(props.populacao)}</span>
+                    </div>
+                    <div class="tooltip-stat">
+                        <span class="label">Domicílios:</span>
+                        <span class="value">${formatNumber(props.domicilios)}</span>
+                    </div>
+                    ${rendaInfo}
+                `;
+            }
+            
+            layer.bindTooltip(tooltipContent, {
+                sticky: true,
+                opacity: 0.95
+            });
+            
+            // Adicionar eventos
+            layer.on({
+                mouseover: highlightFeature,
+                mouseout: resetHighlight,
+                click: currentScale === 'ap' ? clickFeature : showBairroInfo
+            });
+        }
+        
+        // ===== Carregar o GeoJSON =====
+        function loadGeoJSON() {
+            // Remover camadas anteriores se existirem
+            if (geojsonLayer) {
+                map.removeLayer(geojsonLayer);
+            }
+            if (apBoundariesLayer) {
+                map.removeLayer(apBoundariesLayer);
+            }
+            
+            const fileName = currentScale === 'ap' ? 'ap_populacao_completo.geojson' : 'bairros_populacao.geojson';
+            
+            // Adicionar cache buster para forçar reload
+            fetch(fileName + '?v=' + new Date().getTime())
+                .then(response => response.json())
+                .then(data => {
+                    geojsonData = data;
+                    geojsonLayer = L.geoJSON(data, {
+                        style: style,
+                        onEachFeature: onEachFeature
+                    }).addTo(map);
+                    
+                    // Se estiver visualizando bairros, adicionar contornos das APs
+                    if (currentScale === 'bairro') {
+                        fetch('ap_populacao_completo.geojson?v=' + new Date().getTime())
+                            .then(response => response.json())
+                            .then(apData => {
+                                // Criar pane para AP boundaries (abaixo dos tooltips)
+                                if (!map.getPane('apBoundaries')) {
+                                    map.createPane('apBoundaries');
+                                    map.getPane('apBoundaries').style.zIndex = 450;
+                                }
+                                
+                                apBoundariesLayer = L.geoJSON(apData, {
+                                    pane: 'apBoundaries',
+                                    style: {
+                                        fillColor: 'transparent',
+                                        fillOpacity: 0,
+                                        color: '#4a90e2',
+                                        weight: 2.5,
+                                        opacity: 0.8,
+                                        dashArray: '5, 5'
+                                    },
+                                    interactive: false
+                                }).addTo(map);
+                            })
+                            .catch(error => {
+                                console.error('Erro ao carregar contornos das APs:', error);
+                            });
+                    }
+                    
+                    // Ajustar o zoom para mostrar todas as features
+                    map.fitBounds(geojsonLayer.getBounds());
+                })
+                .catch(error => {
+                    console.error('Erro ao carregar o GeoJSON:', error);
+                    alert(`Erro ao carregar dados de ${currentScale === 'ap' ? 'Áreas de Planejamento' : 'Bairros'}`);
+                });
+        }
+        
+        // Inicializar carregando dados de AP
+        loadGeoJSON();
+        updateLegend();
+    </script>
+</body>
+</html>
